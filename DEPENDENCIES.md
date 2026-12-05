@@ -10,7 +10,6 @@ Exact versions, including indirect dependencies, are pinned in `requirements.txt
 | Library | Version | Why | Checked on | Official repository |
 | --- | --- | --- | --- | --- |
 | ollama | 0.6.5 | talk to the local language model (Ollama) | 2026-12-05 | github.com/ollama/ollama-python |
-| pdfplumber | 0.11.11 | read text and page count from PDF files (A, ingestion) | 2026-12-05 | github.com/jsvine/pdfplumber |
 
 ## Indirect dependencies
 
@@ -29,8 +28,7 @@ Installed automatically by `ollama`:
         ├── typing_extensions 4.16.0  recent typing features
         └── typing-inspection 0.4.5   type inspection at runtime
 
-    | ollama | 0.6.5 | talk to the local language model (Ollama) | 2026-12-05 | github.com/ollama/ollama-python |
-| pdfplumber | 0.11.11 | read text and page count from PDF files (A, ingestion) | 2026-12-05 | github.com/jsvine/pdfplumber |    
+  |    
 
     Installed automatically by `pdfplumber`:
 
