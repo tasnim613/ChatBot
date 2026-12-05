@@ -28,9 +28,24 @@ Installed automatically by `ollama`:
         ├── typing_extensions 4.16.0  recent typing features
         └── typing-inspection 0.4.5   type inspection at runtime
 
+    Installed automatically by `pdfplumber`:
+
+    pdfplumber 0.11.11
+    ├── pdfminer.six 20260107      reads the text inside PDFs
+    │   ├── charset-normalizer 3.5.3   detects text encodings
+    │   └── cryptography 51.0.1        opens encrypted PDFs
+    │       └── cffi 2.1.1             links Python to C code
+    │           └── pycparser 3.12     reads C declarations
+    ├── pypdfium2 5.15.2           renders PDF pages
+    └── Pillow 13.0.0              handles images    
+
 Total: 1 direct dependency, 11 indirect, so 12 third-party libraries.
 
 ## Security checks
 
 - pip-audit: no known vulnerabilities (2026-12-05)
 - Dependabot: alerts enabled on the GitHub repository (2026-12-05)
+
+
+
+| pdfplumber | 0.11.11 | read text and page count from PDF files (A, ingestion) | 2026-12-05 | github.com/jsvine/pdfplumber |
