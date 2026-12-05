@@ -1,9 +1,9 @@
 import time
 import ollama
 
-debut = time.time()
+start = time.time()
 
-reponse = ollama.chat(
+response = ollama.chat(
     model="llama3.2",
     options={"temperature": 0},
     messages=[
@@ -19,7 +19,7 @@ reponse = ollama.chat(
     ],
 )
 
-duree = time.time() - debut
+duration = time.time() - start
 
-print(reponse["message"]["content"])
-print(f"Temps de réponse : {duree:.1f} secondes")
+print(response["message"]["content"])
+print(f"Response time: {duration:.1f} seconds")

@@ -1,34 +1,36 @@
-# Dépendances du projet
+# Dependencies
 
-Chaque bibliothèque installée directement dans le projet est justifiée et vérifiée avant installation.
-Les versions exactes, y compris celles des dépendances indirectes, sont figées dans `requirements.txt`.
+Project Python version: 3.12 (shared by students A and B).
 
-## Dépendances directes
+Every library installed directly in the project is justified and checked before installation.
+Exact versions, including indirect dependencies, are pinned in `requirements.txt`.
 
-| Bibliothèque | Version | Pourquoi | Vérifiée le | Dépôt officiel |
+## Direct dependencies
+
+| Library | Version | Why | Checked on | Official repository |
 | --- | --- | --- | --- | --- |
-| ollama | 0.6.5 | communiquer avec le modèle de langage local (Ollama) | 05/12/2026 | github.com/ollama/ollama-python |
+| ollama | 0.6.5 | talk to the local language model (Ollama) | 2026-12-05 | github.com/ollama/ollama-python |
 
-## Dépendances indirectes
+## Indirect dependencies
 
-Installées automatiquement par `ollama` :
+Installed automatically by `ollama`:
 
     ollama 0.6.5
-    ├── httpx 0.29.0             envoi des requêtes HTTP au serveur Ollama
-    │   ├── httpcore 1.0.9       couche bas niveau des connexions HTTP
-    │   │   └── h11 0.16.0       lecture et écriture du protocole HTTP/1.1
-    │   ├── anyio 4.16.0         gestion des opérations asynchrones
-    │   ├── certifi 2026.11.20   certificats racine pour les connexions HTTPS
-    │   └── idna 3.21            gestion des noms de domaine internationaux
-    └── pydantic 2.14.4          validation du format des réponses
-        ├── pydantic_core 2.50.5      moteur de validation (compilé)
-        ├── annotated-types 0.8.0     contraintes sur les types
-        ├── typing_extensions 4.16.0  fonctionnalités de typage récentes
-        └── typing-inspection 0.4.5   analyse des types à l'exécution
+    ├── httpx 0.29.0             sends HTTP requests to the Ollama server
+    │   ├── httpcore 1.0.9       low-level HTTP connections
+    │   │   └── h11 0.16.0       reads and writes the HTTP/1.1 protocol
+    │   ├── anyio 4.16.0         asynchronous operations
+    │   ├── certifi 2026.11.20   root certificates for HTTPS connections
+    │   └── idna 3.21            internationalized domain names
+    └── pydantic 2.14.4          validates the format of responses
+        ├── pydantic_core 2.50.5      validation engine (compiled)
+        ├── annotated-types 0.8.0     constraints on types
+        ├── typing_extensions 4.16.0  recent typing features
+        └── typing-inspection 0.4.5   type inspection at runtime
 
-Au total : 1 dépendance directe, 11 indirectes, soit 12 bibliothèques de code tiers.
+Total: 1 direct dependency, 11 indirect, so 12 third-party libraries.
 
-## Vérifications de sécurité
+## Security checks
 
-- pip-audit : aucune vulnérabilité connue (05/12/2026)
-- Dependabot : alertes activées sur le dépôt GitHub (05/12/2026)
+- pip-audit: no known vulnerabilities (2026-12-05)
+- Dependabot: alerts enabled on the GitHub repository (2026-12-05)
