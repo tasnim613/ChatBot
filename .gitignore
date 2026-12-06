@@ -4,3 +4,5 @@ __pycache__/
 data/raw/
 chroma_db/
 data/extracted/
+data/cleaned/
+data/chunks_draft.json
