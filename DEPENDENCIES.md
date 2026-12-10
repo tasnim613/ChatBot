@@ -14,6 +14,8 @@ Always regenerate it in UTF-8 with: `cmd /c "pip freeze > requirements.txt"`.
 | pdfplumber | 0.11.11 | read text and page count from PDF files (A, ingestion) | 2026-12-05 | github.com/jsvine/pdfplumber |
 | fastapi | 0.165.2 | HTTP API of the chatbot (endpoints, request validation) | 2026-12-05 | github.com/fastapi/fastapi |
 | uvicorn | 0.55.0 | server that runs the API | 2026-12-05 | github.com/encode/uvicorn |
+| sentence-transformers | 6.3.0 | turn chunks and questions into embeddings (A, ingestion) | 2026-12-10 | github.com/UKPLab/sentence-transformers |
+| chromadb | <version> | store the embeddings and find the closest chunks (A, ingestion) | 2026-12-10 | github.com/chroma-core/chroma |
 
 ## Indirect dependencies
 
