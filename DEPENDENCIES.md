@@ -15,7 +15,7 @@ Always regenerate it in UTF-8 with: `cmd /c "pip freeze > requirements.txt"`.
 | fastapi | 0.165.2 | HTTP API of the chatbot (endpoints, request validation) | 2026-12-05 | github.com/fastapi/fastapi |
 | uvicorn | 0.55.0 | server that runs the API | 2026-12-05 | github.com/encode/uvicorn |
 | sentence-transformers | 6.3.0 | turn chunks and questions into embeddings (A, ingestion) | 2026-12-10 | github.com/UKPLab/sentence-transformers |
-| chromadb | <version> | store the embeddings and find the closest chunks (A, ingestion) | 2026-12-10 | github.com/chroma-core/chroma |
+| chromadb | 1.5.9 | store the embeddings and find the closest chunks (A, ingestion) | 2026-12-10 | github.com/chroma-core/chroma |
 
 ## Indirect dependencies
 
@@ -72,7 +72,7 @@ uvicorn 0.55.0
 └── h11 (see above)            HTTP/1.1 protocol
 ```
 
-Total: 4 direct dependencies, 22 indirect, so 26 third-party libraries.
+Total: 6 direct dependencies, 105 indirect, so 111 third-party libraries.
 
 Note on `opentelemetry-api`: it appeared with FastAPI without being requested directly, so it was checked
 (`pip show opentelemetry-api`: required by fastapi, Apache-2.0 license, official repository
