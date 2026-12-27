@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q01",
+    "question": "Combien coûte la vie à Saguenay pour un trimestre ?",
+    "profile": "outgoing_study",
+    "expected_source": "Présentation UQAC",
+    "expected_page": 31,
+    "expected_answer": "6 650 $CAD par trimestre, sans les droits de scolarité",
+    "set": "tuning"
+  },
+  {
+    "id": "q02",
+    "question": "Combien coûte un échange simple à l'UQAC ?",
+    "profile": "outgoing_study",
+    "expected_source": "Présentation UQAC",
+    "expected_page": 28,
+    "expected_answer": "environ 650 $CAD par trimestre",
+    "set": "tuning"
+  },
+  {
+    "id": "q03",
+    "question": "Comment payer la CVEC ?",
+    "profile": "incoming",
+    "expected_source": "CVEC english",
+    "expected_page": 1,
+    "expected_answer": "uniquement en ligne, sur la plateforme sécurisée cvec.etudiant.gouv.fr",
+    "set": "tuning"
+  },
+  {
+    "id": "q04",
+    "question": "Combien coûte le dépôt de garantie pour un logement Crous à Dijon ?",
+    "profile": "incoming",
+    "expected_source": "Payer son dépot de garantie",
+    "expected_page": 6,
+    "expected_answer": "100 €",
+    "set": "tuning"
+  },
+  {
+    "id": "q05",
+    "question": "Où est-ce que je crée mon compte MSE ?",
+    "profile": "incoming",
+    "expected_source": "Pas+à-pas Création du compte MSE Français",
+    "expected_page": 1,
+    "expected_answer": "sur messervices.etudiant.gouv.fr",
+    "set": "tuning"
+  },
+  {
+    "id": "q06",
+    "question": "Is Visale free?",
+    "profile": "incoming",
+    "expected_source": "Procédure Visale ENGLISH",
+    "expected_page": 2,
+    "expected_answer": "yes, Visale is free",
+    "set": "tuning"
+  },
+  {
+    "id": "q07",
+    "question": "Combien de semaines dure le stage de 4e année à l'étranger ?",
+    "profile": "outgoing_study",
+    "expected_source": "Forum International Version Finale",
+    "expected_page": 4,
+    "expected_answer": "17 semaines",
+    "set": "tuning"
+  },
+  {
+    "id": "q08",
+    "question": "Combien donne Polytech Green pour un voyage écoresponsable entre 500 et 1999 km ?",
+    "profile": "outgoing_study",
+    "expected_source": "Informations Polytech Green 26-27 - XS",
+    "expected_page": 8,
+    "expected_answer": "417 €",
+    "set": "tuning"
+  },
+  {
+    "id": "q09",
+    "question": "Quelle est l'adresse mail pour les échanges sortants à l'UBE ?",
+    "profile": "outgoing_study",
+    "expected_source": "Forum International Version Finale",
+    "expected_page": 21,
+    "expected_answer": "exchange.outgoing.students@ube.fr",
+    "set": "tuning"
+  },
+  {
+    "id": "q10",
+    "question": "Donne-moi une recette de pizza",
+    "profile": null,
+    "expected_source": null,
+    "expected_page": null,
+    "expected_answer": null,
+    "set": "tuning"
+  }
+]
