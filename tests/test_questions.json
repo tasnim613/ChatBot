@@ -88,5 +88,95 @@
     "expected_page": null,
     "expected_answer": null,
     "set": "tuning"
+  },
+    {
+    "id": "q11",
+    "question": "Où se trouve le pôle hébergement du Crous à Dijon ?",
+    "profile": "incoming",
+    "expected_source": "Fiche information 26-27",
+    "expected_page": 1,
+    "expected_answer": "Pavillon Bossuet, 8 avenue Alain Savary, 21000 Dijon",
+    "set": "tuning"
+  },
+  {
+    "id": "q12",
+    "question": "Combien Polytech Green ajoute par mois à la bourse Erasmus+ ?",
+    "profile": "outgoing_study",
+    "expected_source": "Informations Polytech Green 26-27 - XS",
+    "expected_page": 6,
+    "expected_answer": "250 € par mois",
+    "set": "tuning"
+  },
+  {
+    "id": "q13",
+    "question": "Who collects the CVEC?",
+    "profile": "incoming",
+    "expected_source": "CVEC english",
+    "expected_page": 4,
+    "expected_answer": "the Crous",
+    "set": "tuning"
+  },
+  {
+    "id": "q14",
+    "question": "coment demander un visa visale",
+    "profile": "incoming",
+    "expected_source": "Espace Visale Locataire etudiant",
+    "expected_page": 9,
+    "expected_answer": "dans son espace Visale, cliquer sur « demander un visa »",
+    "set": "tuning"
+  },
+  {
+    "id": "q15",
+    "question": "Quelle est l'adresse mail du bureau international de l'UQAC ?",
+    "profile": "outgoing_study",
+    "expected_source": "Présentation UQAC",
+    "expected_page": 33,
+    "expected_answer": "info_international@uqac.ca",
+    "set": "tuning"
+  },
+  {
+    "id": "q16",
+    "question": "Quel visa obtient un étudiant hors Union européenne ?",
+    "profile": "incoming",
+    "expected_source": "1_avant_le_depart_visa",
+    "expected_page": 2,
+    "expected_answer": "un VLS-TS « étudiant », qui vaut titre de séjour",
+    "set": "tuning"
+  },
+  {
+    "id": "q17",
+    "question": "Quelles bourses la Région Bourgogne-Franche-Comté propose pour partir à l'étranger ?",
+    "profile": "outgoing_study",
+    "expected_source": "Forum International Version Finale",
+    "expected_page": 25,
+    "expected_answer": "AQUISIS pour les études, DYNASTAGE pour les stages",
+    "set": "tuning"
+  },
+  {
+    "id": "q18",
+    "question": "whats the job rate of polytech dijon graduates",
+    "profile": "incoming",
+    "expected_source": "Guide_Polytech_Dijon_Etudiant_International",
+    "expected_page": 5,
+    "expected_answer": "95 % insertion professionnelle à 2 mois",
+    "set": "tuning"
+  },
+  {
+    "id": "q19",
+    "question": "Quel temps fera-t-il à Dijon demain ?",
+    "profile": null,
+    "expected_source": null,
+    "expected_page": null,
+    "expected_answer": null,
+    "set": "tuning"
+  },
+  {
+    "id": "q20",
+    "question": "Who won the last football World Cup?",
+    "profile": null,
+    "expected_source": null,
+    "expected_page": null,
+    "expected_answer": null,
+    "set": "tuning"
   }
 ]
