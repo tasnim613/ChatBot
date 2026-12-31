@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assistant mobilité internationale – Polytech Dijon</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Assistant mobilité internationale</h1>
+    <p>Service des relations internationales – Polytech Dijon</p>
+  </header>
+
+  <main>
+    <label for="profile">Votre situation</label>
+    <select id="profile">
+      <option value="">Je ne sais pas / autre</option>
+      <option value="incoming">Je viens étudier à Polytech Dijon</option>
+      <option value="outgoing_study">Je veux partir étudier à l'étranger</option>
+      <option value="outgoing_internship">Je cherche un stage à l'étranger</option>
+    </select>
+
+    <div id="messages" aria-live="polite">
+      <div class="message bot">
+        <p>Bonjour ! Je réponds à vos questions sur la mobilité internationale à partir des documents officiels du service des relations internationales.</p>
+        <p lang="en">Hello! You can also ask your questions in English.</p>
+      </div>
+    </div>
+
+    <form id="chat-form">
+      <label for="question" class="visually-hidden">Votre question</label>
+      <textarea id="question" rows="2" maxlength="500" required
+                placeholder="Posez votre question… (500 caractères maximum)"></textarea>
+      <button type="submit" id="send">Envoyer</button>
+    </form>
+
+    <p class="disclaimer">
+      Les réponses sont générées automatiquement et peuvent contenir des erreurs.
+      Vérifiez toujours les sources citées. Ne saisissez jamais de données personnelles
+      (numéro de passeport, adresse, etc.).
+    </p>
+  </main>
+</body>
+</html>

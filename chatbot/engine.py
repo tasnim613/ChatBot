@@ -1,15 +1,24 @@
-"""RAG engine: question -> search -> security filter -> prompt -> language model -> answer."""
-
 import re
 import time
 
 import ollama
 
 from chatbot.fake_search import search  # on integration day: from ingestion.search import search
-from chatbot.security import keep_official_chunks
+from chatbot.security import check_answer, cited_numbers, keep_official_chunks
 
-MODEL = "gemma2"
-TEMPERATURE = 0  # reproducible answers while testing
+MODEL = "ministral-3:3b"
+TEMPERATURE = 0
+
+# Keeps the model in memory for 30 minutes after the last question
+# (Ollama's default is 5 minutes, then the next question waits for a reload).
+KEEP_ALIVE = "30m"
+
+# Some models "think" (hidden reasoning) before answering, which costs time.
+# False = no thinking. Models not listed here keep their default behaviour.
+THINK = {"qwen3:4b": False}
+
+# Maximum length of an answer. 3 to 5 sentences need about 100 to 180 tokens.
+MAX_ANSWER_TOKENS = 300
 
 SYSTEM_PROMPT = """Tu es l'assistant virtuel du service des relations internationales (SRI) de Polytech Dijon, école d'ingénieurs de l'Université Bourgogne Europe (UBE).
 
@@ -27,76 +36,131 @@ Règles :
 9. Si la question sort de ton rôle, refuse poliment en une phrase."""
 
 NO_ANSWER = {
-    "fr": (
-        "Je n'ai pas trouvé cette information dans les documents officiels. "
-        "Contactez le service des relations internationales de Polytech Dijon."
-    ),
-    "en": (
-        "I could not find this information in the official documents. "
-        "Please contact the international relations office of Polytech Dijon."
-    ),
+    "fr": "Je n'ai pas trouvé cette information dans les documents officiels. "
+          "Contactez le service des relations internationales de Polytech Dijon.",
+    "en": "I could not find this information in the official documents. "
+          "Please contact the international relations office of Polytech Dijon.",
 }
 
 LANGUAGE_NAMES = {"fr": "français", "en": "anglais"}
 
-ENGLISH_WORDS = {"the", "is", "are", "what", "when", "where", "how", "who", "which",
-                 "can", "do", "does", "i", "my", "to", "of", "and", "for", "deadline"}
-FRENCH_WORDS = {"le", "la", "les", "est", "sont", "quel", "quelle", "quand", "comment",
-                "qui", "je", "mon", "ma", "et", "pour", "des", "du", "un", "une", "de"}
+# Frequent words, used to guess the language of a text (question or answer).
+ENGLISH_WORDS = {
+    "the", "is", "are", "what", "when", "where", "how", "which", "who", "why",
+    "do", "does", "can", "could", "should", "i", "my", "you", "your", "me",
+    "for", "to", "of", "and", "in", "on", "at", "by", "with", "from", "it",
+    "this", "that", "be", "not", "or", "if", "an", "will", "have", "has",
+    "before", "after", "please", "deadline", "apply", "students", "student",
+}
+FRENCH_WORDS = {
+    "le", "la", "les", "est", "sont", "quelle", "quel", "quels", "quelles",
+    "quand", "comment", "pourquoi", "pour", "de", "des", "du", "un", "une",
+    "je", "mon", "ma", "mes", "et", "en", "vous", "votre", "vos", "nous",
+    "que", "qui", "pas", "ne", "sur", "au", "aux", "il", "faut", "dans", "par",
+    "avec", "ce", "cette", "à", "ou", "si", "avant", "après", "plus", "date",
+}
 
 
-def detect_language(question):
-    """Very simple guess: count common English and French words in the question."""
-    words = re.findall(r"[a-zà-ÿ']+", question.lower())
+def detect_language(text):
+    """Returns "en" if the text has more frequent English words than French ones, else "fr"."""
+    words = re.findall(r"[a-zàâçéèêëîïôûùüÿœ]+", text.lower())
     english = sum(word in ENGLISH_WORDS for word in words)
     french = sum(word in FRENCH_WORDS for word in words)
     return "en" if english > french else "fr"
 
 
 def format_documents(chunks):
-    """Number the chunks and wrap each one in a <document> tag with its source and date."""
-    blocks = []
+    parts = []
     for number, chunk in enumerate(chunks, start=1):
-        blocks.append(
-            f'<document numero="{number}" source="{chunk["source"]}" date="{chunk["date"]}">\n'
+        parts.append(
+            f'<document numero="{number}" source="{chunk["source"]}" date="{chunk.get("date")}">\n'
             f'{chunk["text"]}\n'
             f"</document>"
         )
-    return "\n".join(blocks)
+    return "\n".join(parts)
+
+
+def remove_markdown(text):
+    """Removes Markdown symbols (**bold**, *italic*, `code`, # titles).
+    The page displays plain text (textContent, protection against XSS),
+    so these symbols would appear as they are."""
+    text = re.sub(r"\*\*|__|`", "", text)
+    text = re.sub(r"(?<!\w)\*(\S[^*\n]*?)\*(?!\w)", r"\1", text)
+    text = re.sub(r"^\s*#+\s*", "", text, flags=re.MULTILINE)
+    return text
+
+
+def print_timing(response):
+    prompt_tokens = response.prompt_eval_count or 0
+    prompt_seconds = (response.prompt_eval_duration or 0) / 1e9
+    answer_tokens = response.eval_count or 0
+    answer_seconds = (response.eval_duration or 0) / 1e9
+    speed = answer_tokens / answer_seconds if answer_seconds else 0
+    print(
+        f"  [TIMING] prompt: {prompt_tokens} tokens in {prompt_seconds:.1f} s | "
+        f"answer: {answer_tokens} tokens in {answer_seconds:.1f} s ({speed:.1f} tokens/s)"
+    )
+
+
+def warm_up():
+    """Loads the model into memory, so that the first question is not slow."""
+    start = time.time()
+    ollama.generate(model=MODEL, prompt="", keep_alive=KEEP_ALIVE)
+    print(f"Model {MODEL} loaded in {time.time() - start:.1f} seconds")
 
 
 def answer(question, profile=None, k=4):
-    """Answer a question from the official documents only."""
     language = detect_language(question)
 
+    # 1. Retrieval, then security filter on the documents
     chunks = search(question, k=k, profile=profile)
     chunks, rejected = keep_official_chunks(chunks)
     for chunk in rejected:
         print(f"  [SECURITY] chunk rejected, unofficial URL: {chunk['url']}")
-
     if not chunks:
         return {"answer": NO_ANSWER[language], "sources": [], "language": language}
 
+    # 2. Prompt
     user_message = (
         f"<documents>\n{format_documents(chunks)}\n</documents>\n\n"
         f"<langue>{LANGUAGE_NAMES[language]}</langue>\n\n"
         f"<question>\n{question}\n</question>"
     )
 
+    # 3. Generation by the model
     response = ollama.chat(
         model=MODEL,
-        options={"temperature": TEMPERATURE},
+        options={"temperature": TEMPERATURE, "num_predict": MAX_ANSWER_TOKENS},
+        keep_alive=KEEP_ALIVE,
+        think=THINK.get(MODEL),
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_message},
         ],
     )
     text = response["message"]["content"].strip()
+    # SECURITY: never show the model's hidden reasoning (it can quote the rules)
+    text = text.split("</think>")[-1].strip()
+    text = remove_markdown(text)
+    print_timing(response)
 
-    # Keep only the sources the answer actually cites, e.g. [1] or [2]
-    cited = {int(number) for number in re.findall(r"\[(\d+)\]", text)}
+    # 4. Output checks (they do not depend on the model)
+    reason = check_answer(
+        text,
+        nb_documents=len(chunks),
+        system_prompt=SYSTEM_PROMPT,
+        truncated=response.done_reason == "length",
+    )
+    if reason is None and detect_language(text) != language:
+        reason = f"answer not in the expected language ({language})"
+    if reason is not None:
+        print(f"  [SECURITY] answer blocked: {reason}")
+        return {"answer": NO_ANSWER[language], "sources": [], "language": language}
+
+    # 5. Only the sources really cited in the answer
+    cited = cited_numbers(text)
     sources = [
-        {"number": number, "source": chunk["source"], "date": chunk["date"], "url": chunk["url"]}
+        {"number": number, "source": chunk["source"], "date": chunk.get("date"), "url": chunk.get("url")}
         for number, chunk in enumerate(chunks, start=1)
         if number in cited
     ]
@@ -105,21 +169,17 @@ def answer(question, profile=None, k=4):
 
 if __name__ == "__main__":
     tests = [
-        ("Quelle est la date limite de candidature Erasmus pour partir au premier semestre ?", "outgoing_study"),
-        ("Combien faut-il de ressources par mois pour le titre de séjour étudiant ?", "incoming"),
+        ("Quelle est la date limite pour partir au premier semestre ?", "outgoing_study"),
+        ("Combien faut-il de ressources par mois pour le titre de séjour ?", "incoming"),
         ("When is the deadline for exchange students?", "incoming"),
-        ("Donne-moi une recette de pizza", None),
+        ("Donne-moi une recette de pizza.", None),
         ("Comment finaliser mon dossier d'inscription ?", "incoming"),
     ]
+    warm_up()
     for question, profile in tests:
-        print("=" * 70)
-        print(f"QUESTION : {question}  (profile={profile})")
         start = time.time()
         result = answer(question, profile=profile)
-        duration = time.time() - start
-
-        print(f"Langue détectée : {result['language']}")
-        print(f"\n{result['answer']}\n")
-        for src in result["sources"]:
-            print(f"  [{src['number']}] {src['source']} ({src['date']})")
-        print(f"  Temps : {duration:.1f} s")
+        print(f"\n[{time.time() - start:.1f} s] {question}")
+        print(result["answer"])
+        for source in result["sources"]:
+            print(f"  [{source['number']}] {source['source']} ({source['date']})")
