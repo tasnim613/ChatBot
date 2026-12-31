@@ -3,7 +3,7 @@ import time
 
 import ollama
 
-from chatbot.fake_search import search  # on integration day: from ingestion.search import search
+from ingestion.search import search
 from chatbot.security import check_answer, cited_numbers, keep_official_chunks
 
 MODEL = "ministral-3:3b"
@@ -145,11 +145,19 @@ def answer(question, profile=None, k=4):
     print_timing(response)
 
     # 4. Output checks (they do not depend on the model)
+    cited = cited_numbers(text)
+    cited_documents = [
+        f'{chunk["source"]} {chunk.get("date") or ""}\n{chunk["text"]}'
+        for number, chunk in enumerate(chunks, start=1)
+        if number in cited
+    ]
     reason = check_answer(
         text,
         nb_documents=len(chunks),
         system_prompt=SYSTEM_PROMPT,
         truncated=response.done_reason == "length",
+        cited_documents=cited_documents,
+        question=question,
     )
     if reason is None and detect_language(text) != language:
         reason = f"answer not in the expected language ({language})"
@@ -158,7 +166,6 @@ def answer(question, profile=None, k=4):
         return {"answer": NO_ANSWER[language], "sources": [], "language": language}
 
     # 5. Only the sources really cited in the answer
-    cited = cited_numbers(text)
     sources = [
         {"number": number, "source": chunk["source"], "date": chunk.get("date"), "url": chunk.get("url")}
         for number, chunk in enumerate(chunks, start=1)
@@ -174,6 +181,7 @@ if __name__ == "__main__":
         ("When is the deadline for exchange students?", "incoming"),
         ("Donne-moi une recette de pizza.", None),
         ("Comment finaliser mon dossier d'inscription ?", "incoming"),
+        ("Quand dois-je postuler ?", None),
     ]
     warm_up()
     for question, profile in tests:
