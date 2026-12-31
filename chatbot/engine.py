@@ -4,7 +4,8 @@ from datetime import date
 
 import ollama
 
-from ingestion.search import search
+# Hybrid search (B): A's search by meaning + keywords. A's search alone: from ingestion.search import search
+from chatbot.hybrid_search import search
 from chatbot.security import check_answer, cited_numbers, keep_official_chunks
 
 MODEL = "gemma2"
@@ -45,6 +46,7 @@ NO_ANSWER = {
 }
 
 LANGUAGE_NAMES = {"fr": "français", "en": "anglais"}
+
 # Reminder written in the expected language, just after the question:
 # small models follow the language of the system prompt (French) otherwise.
 LANGUAGE_REMINDER = {
@@ -153,7 +155,22 @@ def warm_up():
 
 
 def answer(question, profile=None, k=6):
+    """Returns the answer for the page (answer, sources, language) and, for the
+    evaluation and the logs, the retrieved chunks and the reason of a block.
+    The API only sends the fields declared in ChatResponse: the last two never reach the page."""
     language = detect_language(question)
+
+    def result(text, sources=(), blocked=None):
+        return {
+            "answer": text,
+            "sources": list(sources),
+            "language": language,
+            "blocked": blocked,
+            "retrieved": [
+                {"source": c["source"], "page": c.get("page"), "score": c.get("score")}
+                for c in chunks
+            ],
+        }
 
     # 1. Retrieval, then security filter on the documents
     chunks = search(question, k=k, profile=profile)
@@ -162,12 +179,13 @@ def answer(question, profile=None, k=6):
         print(f"  [SECURITY] chunk rejected, unofficial URL: {chunk['url']}")
     for number, chunk in enumerate(chunks, start=1):
         print(f"  [SEARCH] {number}. score {chunk.get('score')} | {chunk['source']} "
-              f"p.{chunk.get('page')} | {chunk.get('profile')}")
+              f"p.{chunk.get('page')} | {chunk.get('profile')} | "
+              f"meaning rank {chunk.get('vector_rank')}, keyword rank {chunk.get('keyword_rank')}")
     if not chunks:
-        return {"answer": NO_ANSWER[language], "sources": [], "language": language}
+        return result(NO_ANSWER[language], blocked="no document found")
     if is_ambiguous(chunks, profile):
         print("  [CLARIFY] no profile and the best documents concern both directions")
-        return {"answer": CLARIFY[language], "sources": [], "language": language}
+        return result(CLARIFY[language], blocked="clarification asked")
 
     # 2. Prompt
     today = date.today()
@@ -217,7 +235,7 @@ def answer(question, profile=None, k=6):
     if reason is not None:
         print(f"  [SECURITY] answer blocked: {reason}")
         print(f"    blocked text: {text[:200]!r}")
-        return {"answer": NO_ANSWER[language], "sources": [], "language": language}
+        return result(NO_ANSWER[language], blocked=reason)
 
     # 5. Only the sources really cited in the answer
     sources = [
@@ -225,7 +243,7 @@ def answer(question, profile=None, k=6):
         for number, chunk in enumerate(chunks, start=1)
         if number in cited
     ]
-    return {"answer": text, "sources": sources, "language": language}
+    return result(text, sources)
 
 
 if __name__ == "__main__":
