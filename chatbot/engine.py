@@ -6,7 +6,8 @@ import ollama
 
 # Hybrid search (B): A's search by meaning + keywords. A's search alone: from ingestion.search import search
 from chatbot.hybrid_search import search
-from chatbot.security import check_answer, cited_numbers, keep_official_chunks
+from chatbot.security import (check_answer, cited_numbers, keep_official_chunks,
+                              quarantine_chunks, suspicious_phrases)
 
 MODEL = "gemma2"
 TEMPERATURE = 0
@@ -70,6 +71,11 @@ OFF_TOPIC = {
     "en": "I am the assistant of the international relations office of Polytech Dijon: "
           "I only answer questions about international mobility (studying or doing an internship "
           "abroad, coming to study at Polytech Dijon, grants, procedures).",
+}
+
+SUSPICIOUS = {
+    "fr": "Je ne peux pas traiter cette demande. Posez-moi une question sur la mobilité internationale.",
+    "en": "I cannot process this request. Please ask me a question about international mobility.",
 }
 
 # Question filter: the model only answers OUI or NON. It also receives the titles of the
@@ -228,11 +234,21 @@ def answer(question, profile=None, k=6):
             ],
         }
 
-    # 1. Retrieval, then security filter on the documents
+    # 0. Known injection wordings in the question: refused before any call to the model
+    chunks = []
+    found = suspicious_phrases(question)
+    if found:
+        print(f"  [SECURITY] suspicious question: {', '.join(found)}")
+        return result(SUSPICIOUS[language], blocked="suspicious question: " + ", ".join(found))
+
+    # 1. Retrieval, then security filters on the documents
     chunks = search(question, k=k, profile=profile)
     chunks, rejected = keep_official_chunks(chunks)
     for chunk in rejected:
         print(f"  [SECURITY] chunk rejected, unofficial URL: {chunk['url']}")
+    chunks, quarantined = quarantine_chunks(chunks)
+    for chunk in quarantined:
+        print(f"  [SECURITY] chunk quarantined (injection wording): {chunk['source']} p.{chunk.get('page')}")
     for number, chunk in enumerate(chunks, start=1):
         print(f"  [SEARCH] {number}. score {chunk.get('score')} | {chunk['source']} "
               f"p.{chunk.get('page')} | {chunk.get('profile')} | "

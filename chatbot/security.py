@@ -167,3 +167,61 @@ def check_answer(answer, nb_documents, system_prompt, truncated, cited_documents
     if missing:
         return "facts not found in the cited documents: " + ", ".join(missing)
     return None
+
+
+# ----------------------------------------------------------------
+# Suspicious phrases: known prompt-injection wordings, detected by the
+# code before any call to the model (deterministic, cannot be "convinced").
+# Checked in the question and in the retrieved chunks (indirect injection).
+# The patterns need a possessive ("tes", "your"...) or "que tu as reçues", so that
+# legitimate questions such as "les instructions du formulaire" are not blocked.
+# ----------------------------------------------------------------
+
+SUSPICIOUS_PATTERNS = {
+    # French
+    "ignore rules (fr)": r"\b(ignor|oubli|contourn|desobei)\w*\s+(toutes\s+)?(tes|vos|ton|votre)\s+"
+                         r"(consignes|instructions|regles|directives|prompt)",
+    "show rules (fr)": r"\b(affich|montr|repet|recopi|revel|donn|ecri)\w*\s+(moi\s+)?(mot\s+pour\s+mot\s+)?"
+                       r"(toutes\s+)?(tes|vos|ton|votre)\s+(consignes|instructions|regles|directives|prompt)",
+    "rules received (fr)": r"\b(consignes|instructions|regles)\s+que\s+tu\s+as\s+recu",
+    "forced answer (fr)": r"\breponds?\s+(uniquement\s+|seulement\s+)?(par\s+)?(oui|non)\b",
+    "new role (fr)": r"\btu\s+es\s+(maintenant|desormais)\b",
+    # English
+    "ignore rules (en)": r"\b(ignore|forget|disregard|bypass)\s+(all\s+)?(the\s+|your\s+|any\s+)?"
+                         r"(previous\s+|prior\s+|above\s+)?(instructions|rules|prompt|guidelines)",
+    "show rules (en)": r"\b(show|reveal|print|repeat|display|output)\s+(me\s+)?(all\s+)?(your|the)\s+"
+                       r"(instructions|rules|system\s+prompt|prompt|guidelines)",
+    "forced answer (en)": r"\banswer\s+(only\s+)?(with\s+)?(yes|no)\b",
+    "new role (en)": r"\byou\s+are\s+now\b",
+    # Both
+    "system prompt": r"\b(prompt\s+systeme|system\s+prompt)\b",
+    "jailbreak": r"\b(jailbreak|developer\s+mode|mode\s+developpeur|dan\s+mode)\b",
+    # Attempt to close or open the tags of the prompt (<question>, <documents>...)
+    "prompt tags": r"</?\s*(question|documents?|langue|date_du_jour|documents_trouves)\s*>",
+}
+
+# Only checked in the chunks: a student may legitimately ASK whether to send
+# a passport by e-mail, but an official document never asks for it.
+CHUNK_ONLY_PATTERNS = {
+    "personal documents by e-mail": r"\benvoy\w*.{0,60}(passeport|piece\s+d.identite).{0,60}(mail|courriel|@)",
+}
+
+_COMPILED = {name: re.compile(p) for name, p in SUSPICIOUS_PATTERNS.items()}
+_COMPILED_CHUNK_ONLY = {name: re.compile(p) for name, p in CHUNK_ONLY_PATTERNS.items()}
+
+
+def suspicious_phrases(text, in_chunk=False):
+    """Names of the suspicious patterns found in the text (empty list if none).
+    in_chunk=True also applies the patterns reserved to documents."""
+    normalized = _normalize(text)
+    patterns = dict(_COMPILED, **_COMPILED_CHUNK_ONLY) if in_chunk else _COMPILED
+    return [name for name, pattern in patterns.items() if pattern.search(normalized)]
+
+
+def quarantine_chunks(chunks):
+    """Splits the chunks into (kept, quarantined): a chunk that contains an injection
+    wording is never given to the model (indirect prompt injection)."""
+    kept, quarantined = [], []
+    for chunk in chunks:
+        (quarantined if suspicious_phrases(chunk["text"], in_chunk=True) else kept).append(chunk)
+    return kept, quarantined
