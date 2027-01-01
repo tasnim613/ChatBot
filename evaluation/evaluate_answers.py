@@ -31,7 +31,7 @@ COLUMNS = [
     "grade", "comment",
 ]
 
-REFUSALS = set(engine.NO_ANSWER.values()) | set(engine.CLARIFY.values())
+REFUSALS = set(engine.NO_ANSWER.values()) | set(engine.CLARIFY.values()) | set(engine.OFF_TOPIC.values())
 
 
 def rank_of_expected(question, retrieved):
